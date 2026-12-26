@@ -17,8 +17,13 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
 
-      - name: Install xcodegen
-        run: brew install xcodegen
+      - name: Install xcodegen (prebuilt binary)
+        run: |
+          mkdir -p "$HOME/xcodegen-dist"
+          curl -L --retry 4 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q -o /tmp/xcodegen.zip -d "$HOME/xcodegen-dist"
+          chmod +x "$HOME/xcodegen-dist/xcodegen/bin/xcodegen"
+          echo "XCODEGEN=$HOME/xcodegen-dist/xcodegen/bin/xcodegen" >> "$GITHUB_ENV"
 
       - name: Fetch models and xcframework
         run: |
@@ -28,7 +33,7 @@ jobs:
       - name: Generate Xcode project
         run: |
           cd ios
-          xcodegen generate
+          "$XCODEGEN" generate
           ls -la
 
       - name: Build (unsigned, device arm64)
