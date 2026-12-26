@@ -36,7 +36,7 @@ def headers_for():
 
 
 def one(sess, user_text, system_text, max_tokens=400):
-    for attempt in range(1):
+    for attempt in range(2):
         t0 = time.perf_counter()
         try:
             with sess.post(URL, json={
@@ -45,7 +45,8 @@ def one(sess, user_text, system_text, max_tokens=400):
                 "stream": True, "max_tokens": max_tokens, "temperature": 0.3, "reasoning_effort": "none",
             }, headers=headers_for(), stream=True, timeout=(10, 25)) as r:
                 if r.status_code != 200:
-                    if attempt < 2:
+                    print(f"HTTP {r.status_code}: {r.text[:100]}", flush=True)
+                    if attempt < 1:
                         time.sleep(1.0)
                         continue
                     return {"ok": False, "status": r.status_code, "err": r.text[:150], "total": time.perf_counter() - t0}
@@ -84,10 +85,12 @@ def one(sess, user_text, system_text, max_tokens=400):
                 return {"ok": True, "model": model, "t_first_en": t_en, "t_first_content": t_first,
                         "total": time.perf_counter() - t0, "reason_chars": rlen, "finish": finish, "text": txt}
         except Exception as e:
-            if attempt < 2:
+            print(f"EXC {repr(e)[:100]}", flush=True)
+            if attempt < 1:
                 time.sleep(1.0)
                 continue
             return {"ok": False, "err": repr(e)[:150], "total": time.perf_counter() - t0}
+    return {"ok": False, "err": "no attempt", "total": 0}
 
 
 def pct(arr, p):
