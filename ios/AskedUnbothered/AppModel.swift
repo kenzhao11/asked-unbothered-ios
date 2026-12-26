@@ -748,9 +748,9 @@ final class AppModel: ObservableObject {
 
     private func tickTelemetry() {
         refreshBattery()
-        if let st = startDate { elapsedSec = Date().timeIntervalSince(st) }
-        let mem = Double(ProcessInfo.processInfo.physicalFootprint) / 1048576.0
-        let row = TelemetryRow(t: elapsedSec, battery: Double(batteryPercent), thermal: thermalText, utts: transcript.count, clicks: clicksCount, memMB: mem)
+        if let st = startDate { elapsedSec = Int(Date().timeIntervalSince(st)) }
+        let mem = memoryFootprintMB()
+        let row = TelemetryRow(t: Double(elapsedSec), battery: Double(batteryPercent), thermal: thermalText, utts: transcript.count, clicks: clicksCount, memMB: mem)
         telemetry.append(row)
         if telemetry.count % 6 == 0 { saveTelemetry() }
     }
@@ -765,6 +765,18 @@ final class AppModel: ObservableObject {
         saveTelemetry()
         return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("telemetry.json")
     }
+}
+
+func memoryFootprintMB() -> Double {
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size) / 4
+    let kerr: kern_return_t = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+        }
+    }
+    if kerr == KERN_SUCCESS { return Double(info.phys_footprint) / 1048576.0 }
+    return 0
 }
 
 func cosine(_ a: [Float], _ b: [Float]) -> Float {

@@ -154,8 +154,8 @@ struct ContentView: View {
         }
     }
 
-    private func timeString(_ t: Double) -> String {
-        let s = Int(t)
+    private func timeString(_ t: Int) -> String {
+        let s = t
         return String(format: "%02d:%02d", s / 60, s % 60)
     }
 }
