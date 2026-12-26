@@ -1,0 +1,29 @@
+name: R2 Overseas Click Bench (US Runner)
+on:
+  workflow_dispatch:
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install requests
+        run: python3 -m pip install --quiet requests
+      - name: Run round-2 click bench shard ${{ matrix.shard }}
+        env:
+          WB_TOKEN: ${{ secrets.WB_TEST_TOKEN }}
+          WB_UID: ${{ secrets.WB_TEST_UID }}
+          R2_SHARD: ${{ matrix.shard }}
+          R2_SHARDS: "3"
+        run: python3 scripts/r2_overseas_bench.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r2-overseas-shard-${{ matrix.shard }}
+          path: r2_clicks_overseas_s${{ matrix.shard }}.jsonl
+          if-no-files-found: warn
+          retention-days: 7
