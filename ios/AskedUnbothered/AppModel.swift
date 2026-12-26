@@ -350,8 +350,8 @@ final class AppModel: ObservableObject {
         let now = Double(totalSamples) / 16000.0
 
         // ASR feed
-        let g = 1.0
-        let scaled = g == 1.0 ? samples : samples.map { max(-0.98, min(0.98, $0 * g)) }
+        let g: Float = 1.0
+        let scaled = samples.map { max(Float(-0.98), min(Float(0.98), $0 * g)) }
         recognizer.acceptWaveform(samples: scaled)
         while recognizer.isReady() { recognizer.decode() }
         let isEndpoint = recognizer.isEndpoint()
@@ -430,7 +430,7 @@ final class AppModel: ObservableObject {
         if userClusters.isEmpty, let best = clusterVecs.max(by: { cosine($0.value, userEmb) < cosine($1.value, userEmb) }) {
             if cosine(best.value, userEmb) >= 0.30 { userClusters.insert(best.key) }
         }
-        let out = segs.map { DiarSeg(start: winStart + Double(s.start), end: winStart + Double(s.end), isUser: userClusters.contains(s.speaker)) }
+        let out = segs.map { s in DiarSeg(start: winStart + Double(s.start), end: winStart + Double(s.end), isUser: userClusters.contains(s.speaker)) }
         DispatchQueue.main.async {
             self.diarSegs.append(contentsOf: out)
             self.diarSegs.sort { $0.start < $1.start }
