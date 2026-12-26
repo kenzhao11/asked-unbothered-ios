@@ -36,14 +36,14 @@ def headers_for():
 
 
 def one(sess, user_text, system_text, max_tokens=400):
-    for attempt in range(3):
+    for attempt in range(1):
         t0 = time.perf_counter()
         try:
             with sess.post(URL, json={
                 "model": "hy4.1-flash",
                 "messages": [{"role": "system", "content": system_text}, {"role": "user", "content": user_text}],
                 "stream": True, "max_tokens": max_tokens, "temperature": 0.3, "reasoning_effort": "none",
-            }, headers=headers_for(), stream=True, timeout=(15, 60)) as r:
+            }, headers=headers_for(), stream=True, timeout=(10, 25)) as r:
                 if r.status_code != 200:
                     if attempt < 2:
                         time.sleep(1.0)
@@ -115,7 +115,7 @@ def run_all():
     rtts = {"copilot_tencent_cn": net_rtt("copilot.tencent.com"), "workbuddy_ai_intl": net_rtt("www.workbuddy.ai")}
     print("IPINFO", json.dumps(ipinfo), "RTTS", json.dumps(rtts), flush=True)
     rows = []
-    for i, q in enumerate(QS):
+    for i, q in enumerate(QS[:60]):
         r = one(sess, f"Question: {q}", SYS_PROMPT, max_tokens=400)
         row = {"i": i, "question": q, **r}
         if r.get("ok") and r.get("text"):
@@ -125,13 +125,15 @@ def run_all():
             wc = [len(x[3:].split()) for x in en]
             row["fmt_pass"] = len(en) == 2 and len(zh) == 2 and all(0 < w <= 15 for w in wc) and all(CJK_RE.search(z) for z in zh)
         rows.append(row)
-        if (i+1) % 20 == 0:
+        if (i+1) % 10 == 0:
+            tmp_out = {"partial": True, "done": i+1, "rows_so_far": rows[-10:]}
+            open("us_overseas_partial.json", "w").write(json.dumps(rows, ensure_ascii=False, indent=2))
             te = [x["t_first_en"] for x in rows if x.get("t_first_en")]
             print(f"{i+1}/{len(QS)} ok={sum(1 for x in rows if x['ok'])} P50={pct(te,50)} P90={pct(te,90)}", flush=True)
     te = [r["t_first_en"] for r in rows if r.get("t_first_en")]
     a_stats = {"n": len(rows), "n_ok": sum(1 for r in rows if r["ok"]), "n_got_en": len(te), "t_first_en_p50": pct(te, 50), "t_first_en_p90": pct(te, 90), "t_first_en_p95": pct(te, 95), "t_first_en_max": round(max(te), 3) if te else None, "n_with_reasoning": sum(1 for r in rows if r.get("reason_chars", 0) > 0), "models": sorted(set(str(r.get("model")) for r in rows)), "fmt_pass_rate": round(sum(1 for r in rows if r.get("fmt_pass"))/max(1, len(rows)), 4)}
     trows = []
-    for u in TRANS:
+    for u in TRANS[:20]:
         r = one(sess, u, TRANS_PROMPT, max_tokens=300)
         trows.append({"src": u, **r, "has_cjk": bool(CJK_RE.search(r.get("text", "")))})
     tf = [r["t_first_content"] for r in trows if r.get("t_first_content")]
