@@ -67,7 +67,7 @@ final class AppModel: ObservableObject {
     @Published var modelReady = false
 
     // Settings
-    @Published var apiURL: String = UserDefaults.standard.string(forKey: "apiURL") ?? "https://copilot.tencent.com/v2/chat/completions" {
+    @Published var apiURL: String = UserDefaults.standard.string(forKey: "apiURL") ?? "https://www.workbuddy.ai/v2/chat/completions" {
         didSet { UserDefaults.standard.set(apiURL, forKey: "apiURL") }
     }
     @Published var apiToken: String = UserDefaults.standard.string(forKey: "apiToken") ?? "" {
@@ -76,7 +76,7 @@ final class AppModel: ObservableObject {
     @Published var apiUserId: String = UserDefaults.standard.string(forKey: "apiUserId") ?? "" {
         didSet { UserDefaults.standard.set(apiUserId, forKey: "apiUserId") }
     }
-    @Published var apiDomain: String = UserDefaults.standard.string(forKey: "apiDomain") ?? "copilot.tencent.com" {
+    @Published var apiDomain: String = UserDefaults.standard.string(forKey: "apiDomain") ?? "www.workbuddy.ai" {
         didSet { UserDefaults.standard.set(apiDomain, forKey: "apiDomain") }
     }
     @Published var modelName: String = UserDefaults.standard.string(forKey: "modelName") ?? "hy4.1-flash" {
@@ -532,6 +532,16 @@ final class AppModel: ObservableObject {
             "X-Domain": apiDomain,
             "X-Conversation-Message-ID": UUID().uuidString.replacingOccurrences(of: "-", with: ""),
             "X-Request-ID": UUID().uuidString.replacingOccurrences(of: "-", with: ""),
+            "X-Conversation-ID": UUID().uuidString.replacingOccurrences(of: "-", with: ""),
+            "X-Conversation-Request-ID": UUID().uuidString.replacingOccurrences(of: "-", with: ""),
+            "X-Stainless-Retry-Count": "0",
+            "X-Stainless-Timeout": "1200",
+            "X-Stainless-Lang": "js",
+            "X-Stainless-Package-Version": "7.39.0",
+            "X-Stainless-OS": "iOS",
+            "X-Stainless-Arch": "arm64",
+            "X-Stainless-Runtime": "node",
+            "X-Stainless-Runtime-Version": "v22.21.1",
         ]
         if !apiUserId.isEmpty { h["X-User-Id"] = apiUserId }
         return h
