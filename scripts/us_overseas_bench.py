@@ -16,7 +16,8 @@ def base_headers():
         "User-Agent": "WorkBuddy/5.12.5 workbuddy-ai/5.12.5 CLI/2.181.0",
         "X-Product": "SaaS", "X-IDE-Type": "WorkBuddy", "X-IDE-Name": "WorkBuddy", "X-IDE-Version": "5.12.5",
         "X-Requested-With": "XMLHttpRequest", "X-Agent-Intent": "craft", "X-Agent-Purpose": "conversation",
-        "X-Agent-Type": "main", "X-Domain": "www.workbuddy.ai",
+        "X-Agent-Type": "main", "X-Domain": "www.workbuddy.ai", "X-Agent-Runtime": "local-agent",
+        "X-Conversation-Message-ID": secrets.token_hex(16), "X-Request-ID": secrets.token_hex(16),
     }
     uid = os.environ.get("WB_UID", "")
     if uid: h["X-User-Id"] = uid
