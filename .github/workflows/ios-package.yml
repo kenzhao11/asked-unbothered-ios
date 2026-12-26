@@ -1,0 +1,73 @@
+name: iOS Package (unsigned IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "branch/commit to build"
+        required: false
+        default: ""
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Fetch models and xcframework
+        run: |
+          chmod +x ios/scripts/fetch_assets.sh
+          bash ios/scripts/fetch_assets.sh
+
+      - name: Generate Xcode project
+        run: |
+          cd ios
+          xcodegen generate
+          ls -la
+
+      - name: Build (unsigned, device arm64)
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project AskedUnbothered.xcodeproj \
+            -scheme AskedUnbothered \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | tail -n 80
+
+      - name: Package unsigned IPA
+        run: |
+          set -e
+          cd ios
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          rm -rf Payload && mkdir -p Payload
+          cp -R "$APP" Payload/
+          SHORT=$(git rev-parse --short HEAD)
+          OUT="AskedUnbothered-iOS-0.1.0-build1-${SHORT}-unsigned.ipa"
+          zip -qry "$OUT" Payload
+          ls -lh "$OUT"
+          mkdir -p ../dist && mv "$OUT" ../dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asked-unbothered-ipa
+          path: dist/*.ipa
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ios/build.log
+          retention-days: 7

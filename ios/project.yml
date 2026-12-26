@@ -1,0 +1,42 @@
+name: AskedUnbothered
+options:
+  bundleIdPrefix: org.dpdns
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+
+targets:
+  AskedUnbothered:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: AskedUnbothered
+      - path: Resources
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - framework: Frameworks/SherpaOnnxC.xcframework
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.dpdns.askedunbothered
+        PRODUCT_NAME: AskedUnbothered
+        INFOPLIST_FILE: AskedUnbothered/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: AskedUnbothered/SherpaOnnx-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Frameworks/SherpaOnnxC.xcframework/ios-arm64/SherpaOnnxC.framework/Headers"
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/Frameworks"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
+        ENABLE_BITCODE: "NO"
+        ONLY_ACTIVE_ARCH: "NO"
+        ARCHS: "arm64"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
